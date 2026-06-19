@@ -1,0 +1,69 @@
+:root{
+  --bg:#f7f7f8;
+  --card:#ffffff;
+  --muted:#6b6b6b;
+  --accent:#111827;
+  --border:#e6e6e9;
+  --radius:8px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background:var(--bg);
+  color:var(--accent);
+  -webkit-font-smoothing:antialiased;
+}
+.notion-container{
+  max-width:980px;
+  margin:32px auto;
+  padding:24px;
+}
+.notion-banner{
+  width:100%;
+  height:240px;
+  overflow:hidden;
+  border-radius:var(--radius);
+  margin-bottom:16px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.08);
+}
+.notion-banner img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  transition:transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.notion-banner:hover img{
+  transform:scale(1.04);
+}
+.notion-header{
+  display:flex;
+  align-items:center;
+  padding:12px 16px;
+  background:transparent;
+}
+.notion-header .logo{width:40px;height:40px;border-radius:6px;object-fit:cover;margin-right:12px}
+.notion-title{
+  font-size:20px;
+  font-weight:600;
+}
+.notion-main{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:18px;
+  margin-top:16px;
+}
+.card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:0 1px 0 rgba(16,24,40,0.04);border:1px solid var(--border)}
+.card-title{margin:0 0 12px 0;font-size:14px;color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.form-grid input{padding:10px;border:1px solid var(--border);border-radius:6px;background:transparent}
+.form-actions{grid-column:3/4;text-align:right}
+.btn{background:#111827;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+.result{margin-top:10px;color:var(--muted);font-size:13px}
+.table-wrap{overflow:auto}
+#pricesTable{width:100%;border-collapse:collapse}
+#pricesTable thead th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);font-size:13px}
+#pricesTable tbody td{padding:10px;border-bottom:1px solid var(--bg)}
+
+@media (max-width:640px){.form-grid{grid-template-columns:1fr;}.form-actions{text-align:left}}

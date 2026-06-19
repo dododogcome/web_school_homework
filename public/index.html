@@ -1,0 +1,224 @@
+<html>
+
+<head>
+  <title>Express</title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="notion-container">
+    <div class="notion-banner">
+      <img src="/images/fc.jpg" alt="Game Banner">
+    </div>
+    <header class="notion-header">
+      <div class="notion-title">Game Prices</div>
+    </header>
+
+    <main class="notion-main">
+      <section class="card">
+        <h3 class="card-title">Add price</h3>
+        <form id="insertForm" class="form-grid">
+          <input type="text" id="date" name="date" placeholder="Date (YYYY/MM)" required>
+          <input type="text" id="name" name="name" placeholder="Name" required>
+          <input type="number" id="price" name="price" step="0.01" placeholder="Price" required>
+          <div class="form-actions">
+            <button type="submit" class="btn">Insert</button>
+          </div>
+        </form>
+        <p id="result" aria-live="polite" class="result"></p>
+      </section>
+
+      <section class="card table-card">
+        <h3 class="card-title">All game prices</h3>
+        <div class="table-wrap">
+          <table id="pricesTable">
+            <thead>
+              <tr><th>Date</th><th>Name</th><th>Price</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card chart-card">
+        <h3 class="card-title">Price Trend</h3>
+        <div class="chart-container" style="position: relative; height: 320px; width: 100%;">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('insertForm');
+    const result = document.getElementById('result');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('date').value;
+      const name = document.getElementById('name').value;
+      const price = parseFloat(document.getElementById('price').value);
+      try {
+        const res = await fetch('/data/insert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date, name, price })
+        });
+        const text = await res.text();
+        const ct = res.headers.get('content-type') || 'unknown';
+        result.textContent = `Response (${ct}): ${text}`;
+        // on success, clear form and reload table
+        if (res.ok) {
+          form.reset();
+          if (typeof loadPrices === 'function') loadPrices();
+        }
+      } catch (err) {
+        result.textContent = 'Request failed: ' + err.message;
+      }
+    });
+  </script>
+  <script>
+    let priceChartInstance = null;
+
+    function renderChart(rows) {
+      const canvas = document.getElementById('priceChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      
+      // Sort rows chronologically by date
+      const sortedRows = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+      const dates = Array.from(new Set(sortedRows.map(r => r.date)));
+      const games = Array.from(new Set(sortedRows.map(r => r.name)));
+      
+      const colors = [
+        { border: '#111827', bg: 'rgba(17, 24, 39, 0.03)' },
+        { border: '#2563eb', bg: 'rgba(37, 99, 235, 0.03)' },
+        { border: '#db2777', bg: 'rgba(219, 39, 119, 0.03)' },
+        { border: '#059669', bg: 'rgba(5, 150, 105, 0.03)' },
+        { border: '#d97706', bg: 'rgba(217, 119, 6, 0.03)' }
+      ];
+      
+      const datasets = games.map((game, index) => {
+        const data = dates.map(d => {
+          const found = sortedRows.find(r => r.name === game && r.date === d);
+          return found ? found.price : null;
+        });
+        const color = colors[index % colors.length];
+        return {
+          label: game,
+          data: data,
+          borderColor: color.border,
+          backgroundColor: color.bg,
+          borderWidth: 2.5,
+          tension: 0.3,
+          spanGaps: true,
+          fill: true,
+          pointBackgroundColor: color.border,
+          pointBorderColor: '#fff',
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: color.border,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        };
+      });
+      
+      if (priceChartInstance) {
+        priceChartInstance.destroy();
+      }
+      
+      priceChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                font: {
+                  family: 'Inter, system-ui, sans-serif',
+                  size: 12,
+                  weight: '500'
+                },
+                color: '#374151'
+              }
+            },
+            tooltip: {
+              backgroundColor: '#111827',
+              titleFont: { family: 'Inter, system-ui, sans-serif', size: 12 },
+              bodyFont: { family: 'Inter, system-ui, sans-serif', size: 12 },
+              padding: 10,
+              cornerRadius: 6,
+              displayColors: true
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                font: { family: 'Inter, system-ui, sans-serif', size: 11 },
+                color: '#6b7280'
+              }
+            },
+            y: {
+              grid: {
+                color: '#e6e6e9'
+              },
+              ticks: {
+                font: { family: 'Inter, system-ui, sans-serif', size: 11 },
+                color: '#6b7280',
+                callback: function(value) {
+                  return '$' + value.toFixed(2);
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadPrices() {
+      const tbody = document.querySelector('#pricesTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      try {
+        const res = await fetch('/data/quotes');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        
+        // Populate table
+        rows.forEach(r => {
+          const tr = document.createElement('tr');
+          const tdDate = document.createElement('td'); tdDate.textContent = r.date;
+          const tdName = document.createElement('td'); tdName.textContent = r.name;
+          const tdPrice = document.createElement('td'); tdPrice.textContent = `$${parseFloat(r.price).toFixed(2)}`;
+          tr.appendChild(tdDate);
+          tr.appendChild(tdName);
+          tr.appendChild(tdPrice);
+          tbody.appendChild(tr);
+        });
+
+        // Render chart
+        renderChart(rows);
+      } catch (err) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.textContent = 'Failed to load prices: ' + err.message;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+    }
+
+    // load on page ready
+    window.addEventListener('load', loadPrices);
+  </script>
+</body>
+
+</html>
